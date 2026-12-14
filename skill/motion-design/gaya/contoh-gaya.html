@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Contoh gaya.js: kemas kini banci (9:16)</title>
+<style>
+  html, body { margin: 0; background: #0A1330; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: #F4F6FB;
+           font-family: "Geist", "Inter", "DejaVu Sans", sans-serif; }
+  #stage > * { position: absolute; }
+  #grid { inset: 0; z-index: 0; }
+  #label { left: 72px; top: 88px; font-size: 30px; font-weight: 600; letter-spacing: .14em; color: #8FB4FF; z-index: 5; }
+  #tajuk { left: 72px; right: 72px; top: 200px; font-size: 104px; font-weight: 800; line-height: 1.02;
+           letter-spacing: -.02em; z-index: 5; }
+  .kad { left: 72px; width: 936px; height: 210px; border-radius: 40px; z-index: 4; box-sizing: border-box;
+         padding: 40px 52px; background: #131D45; }
+  .kad .rangka { position: absolute; left: 52px; right: 52px; height: 36px; border-radius: 18px; }
+  .kad small { display: block; font-size: 32px; color: #9AA6C8; }
+  .kad b { display: block; font-size: 84px; font-weight: 800; line-height: 1; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  #titik { left: 90px; top: 1060px; width: 900px; height: 600px; z-index: 2; }
+  .t { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #2F6BFF; }
+  #peratus { left: 0; right: 0; top: 1190px; text-align: center; font-size: 300px; font-weight: 800; z-index: 3;
+             line-height: 300px; color: #5BE3B0; font-variant-numeric: tabular-nums; }
+  #kaki { left: 72px; right: 72px; bottom: 80px; font-size: 26px; color: #7C86A6; z-index: 5; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div id="label">GAYA.JS · TANPA PUSTAKA</div>
+  <div id="tajuk"></div>
+  <div class="kad" id="k0" style="top:560px"><small>Isi rumah dibanci</small><b id="n0"></b><div class="rangka" style="top:60px"></div><div class="rangka" style="top:120px;right:300px"></div></div>
+  <div class="kad" id="k1" style="top:800px"><small>Borang disemak</small><b id="n1"></b><div class="rangka" style="top:60px"></div><div class="rangka" style="top:120px;right:300px"></div></div>
+  <div id="titik"></div>
+  <div id="peratus"></div>
+  <div id="kaki"><span>Angka rekaan</span><span>Gaya: affectUI · Motion · anime.js · Motion Canvas</span></div>
+</div>
+<script src="gaya.js"></script>
+<script>
+  const { clamp, lerp, E, pegas, lewatGrid, nomborBergolek, teksMuncul, kilauan, gridHanyut, garisMasa } = GAYA;
+  const { tween, semua, rantai, tunggu, lewat, nilai } = garisMasa;
+  const $ = id => document.getElementById(id);
+
+  // Titik untuk riak grid (gaya anime.js)
+  const KOL = 12, BAR = 8;
+  const titik = [...Array(KOL * BAR)].map((_, i) => {
+    const d = document.createElement('div'); d.className = 't';
+    d.style.left = (i % KOL) * (900 / (KOL - 1)) + 'px'; d.style.top = Math.floor(i / KOL) * (600 / (BAR - 1)) + 'px';
+    $('titik').appendChild(d); return d;
+  });
+
+  // Keadaan yang diubah oleh garis masa (gaya Motion Canvas). Setiap seek() bermula dari keadaan asal.
+  const ASAL = { rangka: 1, nilai0: 0, nilai1: 0, peratus: 0, riak: -1, keluar: 0 };
+  let S = { ...ASAL };
+  const GM = rantai(
+    tunggu(1.8),                                                 // kad masuk (pegas) sambil rangka berkilau
+    tween(.4, p => S.rangka = 1 - p),                            // rangka hilang, angka muncul
+    semua(tween(1.6, p => S.nilai0 = p * 12486, E.expo), lewat(.2, tween(1.6, p => S.nilai1 = p * 10918, E.expo))),
+    semua(tween(1.8, p => S.riak = p), lewat(.3, tween(1.5, p => S.peratus = p * 87, E.out))),
+    tunggu(.8),
+    tween(.6, p => S.keluar = p, E.in),
+  );
+  const TEMPOH = GM.tempoh + 0.2;
+
+  window.seek = async t => {
+    S = { ...ASAL };
+    nilai(GM, t);
+    const k = S.keluar;
+
+    Object.assign($('grid').style, gridHanyut(t));                        // affectUI: grid hanyut
+    $('grid').style.opacity = 1 - k;
+    $('tajuk').innerHTML = teksMuncul('Kemas kini banci minggu ini', t, { mula: .2 });   // affectUI: teks muncul
+    $('tajuk').style.opacity = 1 - k;
+
+    ['k0', 'k1'].forEach((id, i) => {                                      // Motion: pegas
+      const p = pegas(t, .5 + i * .2, { kekakuan: 160, redaman: 13 });
+      const el = $(id);
+      el.style.transform = `translateY(${lerp(300, 0, p) - k * 200}px) scale(${lerp(.86, 1, p)})`;
+      el.style.opacity = clamp(p * 1.5) * (1 - k);
+      el.querySelectorAll('.rangka').forEach(r => { r.style.background = kilauan(t); r.style.opacity = S.rangka; });  // affectUI: kilauan
+      el.querySelector('small').style.opacity = el.querySelector('b').style.opacity = 1 - S.rangka;
+    });
+    $('n0').innerHTML = nomborBergolek(S.nilai0, { digit: 5, tinggi: 84 });   // affectUI: nombor bergolek
+    $('n1').innerHTML = nomborBergolek(S.nilai1, { digit: 5, tinggi: 84 });
+
+    titik.forEach((d, i) => {                                               // anime.js: riak dari tengah
+      const lw = lewatGrid(i, KOL, BAR, { setiap: .09 });
+      const p = clamp((S.riak * 1.8 - lw) / .5);
+      const gel = Math.sin(clamp(p) * Math.PI);
+      d.style.transform = `scale(${lerp(0, 1, E.back(clamp(p * 1.2))) * (1 - k) + gel * .5})`;
+      d.style.background = gel > .5 ? '#5BE3B0' : '#2F6BFF';
+      d.style.opacity = (S.riak < 0 ? 0 : .55) * (1 - k);
+    });
+    $('peratus').innerHTML = nomborBergolek(S.peratus, { tinggi: 300, pemisah: '' }) + '%';
+    $('peratus').style.opacity = clamp(S.peratus / 10) * (1 - k);
+    $('peratus').style.transform = `scale(${1 - .2 * k})`;
+  };
+  window.DURATION = TEMPOH;
+  document.fonts.ready.then(() => window.seek(0)).then(() => { window.ready = true; });
+</script>
+</body>
+</html>
